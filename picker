@@ -1,0 +1,606 @@
+import { useState } from "react";
+
+const questions = [
+  {
+    id: "weather",
+    label: "Wetter heute?",
+    options: [
+      { value: "hot", label: "☀️ Heiß & sonnig", sub: "25°C+" },
+      { value: "warm", label: "🌤️ Warm & angenehm", sub: "18–25°C" },
+      { value: "cool", label: "🌥️ Kühl / bewölkt", sub: "10–18°C" },
+      { value: "cold", label: "❄️ Kalt", sub: "unter 10°C" },
+      { value: "mix", label: "🔀 Wechselhaft", sub: "Mal so, mal so" },
+    ],
+  },
+  {
+    id: "occasion",
+    label: "Was steht an?",
+    options: [
+      { value: "gym", label: "🏋️ Gym / Sport", sub: "Training, aktiv" },
+      { value: "daily", label: "📚 Alltag / Schule", sub: "Casual, entspannt" },
+      { value: "work", label: "👔 Ausbildung / Arbeit", sub: "Professionell" },
+      { value: "city", label: "🏙️ Stadt / Kumpels", sub: "Unterwegs, flexen" },
+      { value: "date", label: "🌹 Date / Abend", sub: "Restaurant, Bar" },
+      { value: "club", label: "🕺 Club / Party", sub: "Nacht, feiern" },
+      { value: "mix", label: "🔀 Mix / Mehreres", sub: "z.B. Arbeit + Abend" },
+    ],
+  },
+  {
+    id: "outfit",
+    label: "Was trägst du?",
+    options: [
+      { value: "sport", label: "👟 Sportoutfit", sub: "Compression, Jogger" },
+      { value: "light", label: "🤍 Helles Casual", sub: "Leinen, Cream, Weiß" },
+      { value: "smart", label: "🧵 Smart Casual", sub: "Polo, Chino, Sneaker" },
+      { value: "evening", label: "🌑 Dunkles Abend-Outfit", sub: "Navy, Schwarz" },
+      { value: "winter", label: "🧶 Pullover / Winter", sub: "Zopfstrick, Half-Zip" },
+      { value: "mix", label: "🔀 Weiß noch nicht", sub: "Wird sich zeigen" },
+    ],
+  },
+  {
+    id: "vibe",
+    label: "Welchen Vibe willst du?",
+    options: [
+      { value: "fresh", label: "💧 Frisch & clean", sub: "Leicht, unaufdringlich" },
+      { value: "confident", label: "⚡ Confident & präsent", sub: "Wird bemerkt" },
+      { value: "warm", label: "🔥 Warm & anziehend", sub: "Einladend, tief" },
+      { value: "safe", label: "✅ Safe & gepflegt", sub: "Nie falsch" },
+      { value: "mix", label: "🔀 Egal / Überrasch mich", sub: "Kein Plan" },
+    ],
+  },
+];
+
+// Spray instructions: keyed by fragrance, then by occasion
+// spots: array of body locations with emoji
+// sprays: number (can be float for "2-3" style)
+// note: optional tip
+const sprayGuide = {
+  "petit-matin": {
+    default: {
+      sprays: 3,
+      spots: [
+        { emoji: "🫀", label: "Brust / Herzgegend" },
+        { emoji: "🦒", label: "Hals / Nacken" },
+        { emoji: "💪", label: "Innenseite Unterarm" },
+      ],
+      note: "Nicht einreiben — trocknen lassen. Petit Matin projiziert von selbst.",
+    },
+    gym: {
+      sprays: 2,
+      spots: [
+        { emoji: "🦒", label: "Nacken" },
+        { emoji: "💪", label: "Innenseite Unterarm" },
+      ],
+      note: "Weniger ist mehr beim Sport — 2 Sprüher reichen, er hält trotzdem 4–5h.",
+    },
+    work: {
+      sprays: 3,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "Professioneller Sweet Spot — präsent aber nie aufdringlich im Büro.",
+    },
+    date: {
+      sprays: 4,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals beidseitig" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "4 Sprüher für den Abend — er hält 6–7h und der Moschus kommt nach 2h raus.",
+    },
+    club: {
+      sprays: 4,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "💪", label: "Unterarm" },
+        { emoji: "👕", label: "Innenseite Shirt-Kragen" },
+      ],
+      note: "Kragen-Trick: Ein Sprüher innen am Kragen gibt dir eine Duftfahne beim Bewegen.",
+    },
+    hot: {
+      sprays: 2,
+      spots: [
+        { emoji: "🦒", label: "Nacken" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "Bei Hitze: weniger auftragen, Hitze verstärkt die Projektion automatisch.",
+    },
+  },
+  "elysium": {
+    default: {
+      sprays: 3,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "Elysium ist komplex — lass ihn 10 Min. nach dem Sprühen öffnen bevor du rausgehst.",
+    },
+    city: {
+      sprays: 4,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals beidseitig" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "Stadt-Modus: 4 Sprüher, er soll sich entfalten und eine Sillage hinterlassen.",
+    },
+    date: {
+      sprays: 4,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "💪", label: "Unterarm" },
+        { emoji: "🦵", label: "Innenseite Handgelenk" },
+      ],
+      note: "Handgelenk beim Date: Wenn du das Glas hebst, kommt ein subtiler Dufthauch.",
+    },
+    work: {
+      sprays: 2,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+      ],
+      note: "Elysium ist stark — im Arbeitskontext 2 Sprüher reichen absolut.",
+    },
+  },
+  "villa-neroli": {
+    default: {
+      sprays: 3,
+      spots: [
+        { emoji: "🦒", label: "Hals / Nacken" },
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "Villa Neroli entfaltet sich am besten auf warmer Haut — nach dem Duschen auftragen.",
+    },
+    date: {
+      sprays: 4,
+      spots: [
+        { emoji: "🦒", label: "Hals beidseitig" },
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "💪", label: "Unterarm" },
+        { emoji: "👕", label: "Innenseite Hemdkragen" },
+      ],
+      note: "Sein stärkstes Terrain. 4 Sprüher — die warme Vanille-Basis ist ein echter Magnet.",
+    },
+    club: {
+      sprays: 5,
+      spots: [
+        { emoji: "🦒", label: "Hals beidseitig" },
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "💪", label: "Unterarm" },
+        { emoji: "👕", label: "Kragen innen" },
+      ],
+      note: "Club: 5 Sprüher — die Wärme im Raum trägt ihn, er bleibt trotzdem nie too much.",
+    },
+    cool: {
+      sprays: 4,
+      spots: [
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "💪", label: "Unterarm" },
+        { emoji: "🧥", label: "Innenseite Kragen Pullover" },
+      ],
+      note: "Bei Kälte: Pullover-Kragen innen — Wärme trägt ihn den ganzen Abend.",
+    },
+  },
+  "valentino": {
+    default: {
+      sprays: 3,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "Valentino Uomo Intense ist ein Schwergewicht — nie mehr als 4 Sprüher.",
+    },
+    club: {
+      sprays: 4,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "👕", label: "Kragen innen" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "Club: 4 Sprüher max. Er ist laut genug — der Raum wird ihn tragen.",
+    },
+    date: {
+      sprays: 3,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "🦵", label: "Handgelenk" },
+      ],
+      note: "Date im Winter: 3 reichen — er hält 8h+ und wird im Laufe des Abends tiefer.",
+    },
+    cold: {
+      sprays: 4,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "💪", label: "Unterarm" },
+        { emoji: "🧥", label: "Kragen Pullover innen" },
+      ],
+      note: "Kälte und Valentino: perfektes Duo. Der Duft öffnet sich in der Wärme deines Körpers.",
+    },
+  },
+  "fico": {
+    default: {
+      sprays: 3,
+      spots: [
+        { emoji: "🦒", label: "Hals / Nacken" },
+        { emoji: "💪", label: "Unterarme beidseitig" },
+        { emoji: "🫀", label: "Brust" },
+      ],
+      note: "Fico ist leicht — er kann etwas mehr vertragen als andere. 3–4 Sprüher sind okay.",
+    },
+    gym: {
+      sprays: 2,
+      spots: [
+        { emoji: "🦒", label: "Nacken" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "Gym: 2 Sprüher — die Körperwärme beim Training trägt ihn, mehr wäre verschwendet.",
+    },
+    hot: {
+      sprays: 2,
+      spots: [
+        { emoji: "🦒", label: "Nacken" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "Extremhitze: nur 2 Sprüher. Hitze + Feige = intensiv genug, kein weiteres nötig.",
+    },
+  },
+  "prada": {
+    default: {
+      sprays: 3,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "L'Homme ist neutral und dezent — 3 sind der Sweet Spot für alle Situationen.",
+    },
+    work: {
+      sprays: 3,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "Perfekte Arbeitsdosierung — er ist da, aber stört niemanden. Genau richtig.",
+    },
+    daily: {
+      sprays: 3,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "Alltag: 3 Sprüher, dann vergessen — L'Homme macht seinen Job ohne Aufmerksamkeit.",
+    },
+  },
+  "marwa": {
+    default: {
+      sprays: 3,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "💪", label: "Unterarm" },
+      ],
+      note: "Marwa ist ein Allrounder — 3 Sprüher für den Alltag, 4 wenn du mehr Präsenz willst.",
+    },
+    city: {
+      sprays: 4,
+      spots: [
+        { emoji: "🫀", label: "Brust" },
+        { emoji: "🦒", label: "Hals" },
+        { emoji: "💪", label: "Unterarm" },
+        { emoji: "👕", label: "Kragen" },
+      ],
+      note: "Stadt: 4 Sprüher — er hat Sillage und kann sie nutzen.",
+    },
+  },
+};
+
+function getSprayInstruction(fragranceKey, occasion, weather) {
+  const guide = sprayGuide[fragranceKey];
+  if (!guide) return null;
+  // Priority: occasion-specific > weather-specific > default
+  if (occasion && occasion !== "mix" && guide[occasion]) return guide[occasion];
+  if (weather && weather !== "mix" && guide[weather]) return guide[weather];
+  return guide.default;
+}
+
+const mixScores = {
+  weather: { "petit-matin": 1.5, "elysium": 1.5, "villa-neroli": 1, "valentino": 1, "fico": 1.5, "prada": 1.5, "marwa": 1 },
+  occasion: { "petit-matin": 2, "elysium": 2, "villa-neroli": 1.5, "valentino": 1, "fico": 1, "prada": 2, "marwa": 1 },
+  outfit: { "petit-matin": 2, "elysium": 2, "villa-neroli": 1.5, "valentino": 1.5, "fico": 1, "prada": 1.5, "marwa": 1 },
+  vibe: { "petit-matin": 2, "elysium": 2, "villa-neroli": 1.5, "valentino": 1.5, "fico": 1.5, "prada": 2, "marwa": 1.5 },
+};
+
+function getRecommendation(answers) {
+  const scores = {
+    "petit-matin": 0, "elysium": 0, "villa-neroli": 0,
+    "valentino": 0, "fico": 0, "prada": 0, "marwa": 0,
+  };
+  const { weather, occasion, outfit, vibe } = answers;
+
+  if (weather === "hot")  { scores["fico"] += 3; scores["petit-matin"] += 2; }
+  if (weather === "warm") { scores["petit-matin"] += 3; scores["elysium"] += 2; scores["marwa"] += 1; }
+  if (weather === "cool") { scores["elysium"] += 2; scores["prada"] += 2; scores["villa-neroli"] += 2; scores["valentino"] += 1; }
+  if (weather === "cold") { scores["valentino"] += 4; scores["prada"] += 2; scores["villa-neroli"] += 1; }
+  if (weather === "mix")  { Object.keys(mixScores.weather).forEach(k => scores[k] += mixScores.weather[k]); }
+
+  if (occasion === "gym")   { scores["fico"] += 5; scores["petit-matin"] += 1; }
+  if (occasion === "daily") { scores["prada"] += 3; scores["petit-matin"] += 2; scores["marwa"] += 1; }
+  if (occasion === "work")  { scores["petit-matin"] += 4; scores["prada"] += 3; scores["elysium"] += 1; }
+  if (occasion === "city")  { scores["elysium"] += 4; scores["petit-matin"] += 2; scores["marwa"] += 1; }
+  if (occasion === "date")  { scores["villa-neroli"] += 4; scores["elysium"] += 2; scores["valentino"] += 1; }
+  if (occasion === "club")  { scores["valentino"] += 5; scores["villa-neroli"] += 2; }
+  if (occasion === "mix")   { Object.keys(mixScores.occasion).forEach(k => scores[k] += mixScores.occasion[k]); }
+
+  if (outfit === "sport")   { scores["fico"] += 3; scores["petit-matin"] += 1; }
+  if (outfit === "light")   { scores["petit-matin"] += 3; scores["elysium"] += 1; }
+  if (outfit === "smart")   { scores["elysium"] += 2; scores["petit-matin"] += 2; scores["prada"] += 1; }
+  if (outfit === "evening") { scores["villa-neroli"] += 3; scores["valentino"] += 2; scores["elysium"] += 1; }
+  if (outfit === "winter")  { scores["valentino"] += 4; scores["villa-neroli"] += 1; scores["prada"] += 1; }
+  if (outfit === "mix")     { Object.keys(mixScores.outfit).forEach(k => scores[k] += mixScores.outfit[k]); }
+
+  if (vibe === "fresh")     { scores["petit-matin"] += 3; scores["fico"] += 2; scores["prada"] += 1; }
+  if (vibe === "confident") { scores["elysium"] += 3; scores["petit-matin"] += 2; scores["valentino"] += 1; }
+  if (vibe === "warm")      { scores["villa-neroli"] += 4; scores["valentino"] += 2; }
+  if (vibe === "safe")      { scores["prada"] += 4; scores["petit-matin"] += 2; }
+  if (vibe === "mix")       { Object.keys(mixScores.vibe).forEach(k => scores[k] += mixScores.vibe[k]); }
+
+  const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  return { primary: sorted[0][0], secondary: sorted[1][0], scores };
+}
+
+function SprayDots({ count }) {
+  const full = Math.floor(count);
+  const half = count % 1 !== 0;
+  const dots = [];
+  for (let i = 0; i < 6; i++) {
+    let filled = i < full;
+    dots.push(
+      <div key={i} style={{
+        width: "10px", height: "10px", borderRadius: "50%",
+        background: filled ? "#C8A96E" : "#1E1E1E",
+        border: `1.5px solid ${filled ? "#C8A96E" : "#2A2A2A"}`,
+        transition: "all 0.3s ease",
+      }} />
+    );
+  }
+  return (
+    <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
+      {dots}
+      <span style={{ fontSize: "11px", color: "#C8A96E", fontFamily: "Arial, sans-serif", marginLeft: "6px", fontWeight: "600" }}>
+        {count} Sprüher
+      </span>
+    </div>
+  );
+}
+
+export default function FragrancePicker() {
+  const [answers, setAnswers] = useState({});
+  const [result, setResult] = useState(null);
+  const [animating, setAnimating] = useState(false);
+
+  const allAnswered = questions.every(q => answers[q.id]);
+
+  const handleSelect = (qId, val) => {
+    const updated = { ...answers, [qId]: val };
+    setAnswers(updated);
+    if (questions.every(q => updated[q.id])) {
+      setAnimating(true);
+      setTimeout(() => {
+        setResult(getRecommendation(updated));
+        setAnimating(false);
+      }, 400);
+    } else {
+      setResult(null);
+    }
+  };
+
+  const reset = () => { setAnswers({}); setResult(null); };
+
+  const primary = result ? { key: result.primary, ...{ "petit-matin": { name: "MFK Petit Matin", tagline: "Frisch. Sauber. Confident.", desc: "Zitrus, Orangenblüte, Moschus — dein Signature-Duft. Der Confident-Boost.", color: "#C8A96E", bg: "#1A160E", emoji: "🌅" }, "elysium": { name: "Roja Elysium", tagline: "Maskulin. Hochwertig. Statement.", desc: "Zitrus-Holz-Amber — wenn du auffallen willst ohne zu schreien.", color: "#D4AF6A", bg: "#0D0D1F", emoji: "👑" }, "villa-neroli": { name: "BDK Villa Neroli", tagline: "Warm. Mediterran. Anziehend.", desc: "Neroli, Vanilla, Patchouli — der Abendduft für besondere Momente.", color: "#E8C49A", bg: "#1A0E06", emoji: "🌺" }, "valentino": { name: "Valentino Uomo Intense", tagline: "Tief. Dunkel. Unvergesslich.", desc: "Leder, Iris, Vanille — für kalte Nächte und Club-Momente.", color: "#CC4444", bg: "#0D0505", emoji: "🖤" }, "fico": { name: "ADP Fico di Amalfi", tagline: "Leicht. Frisch. Energetisch.", desc: "Feige, Zitrus, Holz — für Sport und extreme Hitze gemacht.", color: "#8FBC5A", bg: "#0A120A", emoji: "🍋" }, "prada": { name: "Prada L'Homme", tagline: "Dezent. Gepflegt. Immer richtig.", desc: "Iris, Amber, Holz — der sichere Griff wenn du nichts riskieren willst.", color: "#B0B0B0", bg: "#111111", emoji: "🎯" }, "marwa": { name: "Arabiyat Marwa", tagline: "Frisch-orientalisch. Vielseitig.", desc: "Orientalisch-frischer Mix — der Backup wenn du Abwechslung willst.", color: "#5BAED4", bg: "#081218", emoji: "🌊" } }[result.primary] } : null;
+
+  const secondaryData = result ? { key: result.secondary, ...{ "petit-matin": { name: "MFK Petit Matin", tagline: "Frisch. Sauber. Confident.", color: "#C8A96E", emoji: "🌅" }, "elysium": { name: "Roja Elysium", tagline: "Maskulin. Hochwertig. Statement.", color: "#D4AF6A", emoji: "👑" }, "villa-neroli": { name: "BDK Villa Neroli", tagline: "Warm. Mediterran. Anziehend.", color: "#E8C49A", emoji: "🌺" }, "valentino": { name: "Valentino Uomo Intense", tagline: "Tief. Dunkel. Unvergesslich.", color: "#CC4444", emoji: "🖤" }, "fico": { name: "ADP Fico di Amalfi", tagline: "Leicht. Frisch. Energetisch.", color: "#8FBC5A", emoji: "🍋" }, "prada": { name: "Prada L'Homme", tagline: "Dezent. Gepflegt. Immer richtig.", color: "#B0B0B0", emoji: "🎯" }, "marwa": { name: "Arabiyat Marwa", tagline: "Frisch-orientalisch. Vielseitig.", color: "#5BAED4", emoji: "🌊" } }[result.secondary] } : null;
+
+  const sprayInstructions = result ? getSprayInstruction(result.primary, answers.occasion, answers.weather) : null;
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#080808", fontFamily: "'Georgia', serif", color: "#F0EDE8", paddingBottom: "60px" }}>
+      <style>{`
+        @keyframes fadeUp {
+          from { opacity: 0; transform: translateY(16px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
+
+      {/* Header */}
+      <div style={{ padding: "44px 28px 28px", borderBottom: "1px solid #1E1E1E" }}>
+        <div style={{ fontSize: "9px", letterSpacing: "4px", color: "#444", textTransform: "uppercase", fontFamily: "Arial, sans-serif", marginBottom: "10px" }}>
+          Persönlicher Duft-Finder
+        </div>
+        <h1 style={{ fontSize: "clamp(24px, 6vw, 40px)", fontWeight: "400", margin: "0 0 6px", color: "#F0EDE8", letterSpacing: "-0.3px" }}>
+          Was passt heute?
+        </h1>
+        <p style={{ fontSize: "13px", color: "#555", margin: 0, fontFamily: "Arial, sans-serif", fontStyle: "italic" }}>
+          Beantworte alle 4 Fragen — inkl. Sprüh-Anleitung für deinen Anlass
+        </p>
+      </div>
+
+      {/* Progress */}
+      <div style={{ display: "flex", gap: "4px", padding: "16px 28px 0" }}>
+        {questions.map((q, i) => (
+          <div key={i} style={{
+            flex: 1, height: "3px", borderRadius: "2px",
+            background: answers[q.id] ? (answers[q.id] === "mix" ? "#5BAED4" : "#C8A96E") : "#1E1E1E",
+            transition: "background 0.3s ease",
+          }} />
+        ))}
+      </div>
+
+      {/* Questions */}
+      <div style={{ padding: "28px 28px 0" }}>
+        {questions.map((q, qi) => (
+          <div key={q.id} style={{ marginBottom: "32px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px" }}>
+              <div style={{
+                width: "20px", height: "20px", borderRadius: "50%", flexShrink: 0,
+                background: answers[q.id] ? (answers[q.id] === "mix" ? "#5BAED4" : "#C8A96E") : "#1E1E1E",
+                border: answers[q.id] ? "none" : "1px solid #333",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: "10px", fontFamily: "Arial, sans-serif", fontWeight: "bold",
+                color: answers[q.id] ? "#080808" : "#444",
+                transition: "all 0.3s ease",
+              }}>
+                {answers[q.id] ? "✓" : qi + 1}
+              </div>
+              <div style={{ fontSize: "15px", color: answers[q.id] ? "#F0EDE8" : "#888", transition: "color 0.3s ease" }}>
+                {q.label}
+              </div>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "8px" }}>
+              {q.options.map(opt => {
+                const isSel = answers[q.id] === opt.value;
+                const isMix = opt.value === "mix";
+                return (
+                  <button key={opt.value} onClick={() => handleSelect(q.id, opt.value)} style={{
+                    background: isSel ? (isMix ? "rgba(91,174,212,0.1)" : "rgba(200,169,110,0.12)") : "#111",
+                    border: `1.5px solid ${isSel ? (isMix ? "#5BAED4" : "#C8A96E") : "#1E1E1E"}`,
+                    borderRadius: "6px", padding: "12px 14px", cursor: "pointer", textAlign: "left",
+                    transition: "all 0.2s ease", transform: isSel ? "scale(1.02)" : "scale(1)",
+                  }}>
+                    <div style={{ fontSize: "14px", color: isSel ? "#F0EDE8" : "#888", fontFamily: "Arial, sans-serif", fontWeight: isSel ? "600" : "400", marginBottom: "3px" }}>
+                      {opt.label}
+                    </div>
+                    <div style={{ fontSize: "10px", color: isSel ? (isMix ? "#5BAED4" : "#C8A96E") : "#444", fontFamily: "Arial, sans-serif", fontStyle: "italic" }}>
+                      {opt.sub}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Result */}
+      {result && primary && !animating && (
+        <div style={{ margin: "8px 28px 0", animation: "fadeUp 0.5s ease forwards" }}>
+
+          {Object.values(answers).includes("mix") && (
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "rgba(91,174,212,0.08)", border: "1px solid #5BAED433", borderRadius: "4px", padding: "6px 12px", marginBottom: "14px" }}>
+              <span style={{ fontSize: "12px" }}>🔀</span>
+              <span style={{ fontSize: "10px", color: "#5BAED4", fontFamily: "Arial, sans-serif", letterSpacing: "1px" }}>Mix-Modus — Ergebnis gewichtet</span>
+            </div>
+          )}
+
+          <div style={{ fontSize: "9px", letterSpacing: "4px", color: "#444", textTransform: "uppercase", fontFamily: "Arial, sans-serif", marginBottom: "14px" }}>
+            Dein Duft heute
+          </div>
+
+          {/* Primary card */}
+          <div style={{ background: primary.bg, border: `1.5px solid ${primary.color}`, borderRadius: "8px", padding: "28px 24px", marginBottom: "10px", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: 0, right: 0, width: "120px", height: "120px", background: `radial-gradient(circle, ${primary.color}18 0%, transparent 70%)`, pointerEvents: "none" }} />
+            <div style={{ fontSize: "10px", letterSpacing: "3px", color: primary.color, textTransform: "uppercase", fontFamily: "Arial, sans-serif", marginBottom: "8px" }}>★ Empfehlung</div>
+            <div style={{ fontSize: "32px", marginBottom: "6px" }}>{primary.emoji}</div>
+            <div style={{ fontSize: "clamp(20px, 4vw, 28px)", fontWeight: "400", color: "#F0EDE8", marginBottom: "4px" }}>{primary.name}</div>
+            <div style={{ fontSize: "12px", color: primary.color, fontFamily: "Arial, sans-serif", fontStyle: "italic", marginBottom: "12px", letterSpacing: "0.5px" }}>{primary.tagline}</div>
+            <div style={{ fontSize: "13px", color: "rgba(240,237,232,0.6)", fontFamily: "Arial, sans-serif", lineHeight: 1.6 }}>{primary.desc}</div>
+          </div>
+
+          {/* Spray Guide */}
+          {sprayInstructions && (
+            <div style={{ background: "#0D0D0D", border: `1px solid ${primary.color}44`, borderRadius: "8px", padding: "22px 24px", marginBottom: "10px" }}>
+              <div style={{ fontSize: "9px", letterSpacing: "3px", color: primary.color, textTransform: "uppercase", fontFamily: "Arial, sans-serif", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px" }}>
+                <span>💨</span> Sprüh-Anleitung
+              </div>
+
+              {/* Spray count dots */}
+              <div style={{ marginBottom: "18px" }}>
+                <SprayDots count={sprayInstructions.sprays} />
+              </div>
+
+              {/* Body spots */}
+              <div style={{ marginBottom: "16px" }}>
+                <div style={{ fontSize: "10px", color: "#555", fontFamily: "Arial, sans-serif", textTransform: "uppercase", letterSpacing: "2px", marginBottom: "10px" }}>Wohin</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  {sprayInstructions.spots.map((spot, i) => (
+                    <div key={i} style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                      <div style={{ width: "28px", height: "28px", background: "#161616", border: "1px solid #222", borderRadius: "6px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px", flexShrink: 0 }}>
+                        {spot.emoji}
+                      </div>
+                      <div style={{ fontSize: "13px", color: "#C8C4BE", fontFamily: "Arial, sans-serif" }}>
+                        {spot.label}
+                      </div>
+                      <div style={{ fontSize: "10px", color: primary.color, fontFamily: "Arial, sans-serif", marginLeft: "auto", fontWeight: "600", flexShrink: 0 }}>
+                        1×
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tip */}
+              {sprayInstructions.note && (
+                <div style={{ borderTop: "1px solid #1A1A1A", paddingTop: "14px" }}>
+                  <div style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
+                    <span style={{ fontSize: "12px", flexShrink: 0, marginTop: "1px" }}>💡</span>
+                    <div style={{ fontSize: "12px", color: "#666", fontFamily: "Arial, sans-serif", fontStyle: "italic", lineHeight: 1.6 }}>
+                      {sprayInstructions.note}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Secondary */}
+          {secondaryData && (
+            <div style={{ background: "#0F0F0F", border: "1px solid #1E1E1E", borderRadius: "6px", padding: "16px 20px", display: "flex", alignItems: "center", gap: "14px", marginBottom: "20px" }}>
+              <span style={{ fontSize: "20px" }}>{secondaryData.emoji}</span>
+              <div>
+                <div style={{ fontSize: "9px", letterSpacing: "2px", color: "#444", textTransform: "uppercase", fontFamily: "Arial, sans-serif", marginBottom: "3px" }}>Alternative</div>
+                <div style={{ fontSize: "14px", color: "#888", fontFamily: "Arial, sans-serif" }}>{secondaryData.name}</div>
+                <div style={{ fontSize: "11px", color: "#555", fontFamily: "Arial, sans-serif", fontStyle: "italic" }}>{secondaryData.tagline}</div>
+              </div>
+            </div>
+          )}
+
+          {/* Reset */}
+          <button onClick={reset} style={{
+            width: "100%", padding: "14px", background: "transparent",
+            border: "1px solid #2A2A2A", borderRadius: "6px", color: "#555",
+            fontSize: "12px", fontFamily: "Arial, sans-serif", letterSpacing: "2px",
+            textTransform: "uppercase", cursor: "pointer", transition: "all 0.2s ease",
+          }}
+          onMouseEnter={e => { e.target.style.borderColor = "#444"; e.target.style.color = "#888"; }}
+          onMouseLeave={e => { e.target.style.borderColor = "#2A2A2A"; e.target.style.color = "#555"; }}>
+            ↺ Neu starten
+          </button>
+        </div>
+      )}
+
+      {/* Pending hint */}
+      {!allAnswered && (
+        <div style={{ margin: "8px 28px 0", padding: "16px", background: "#0F0F0F", border: "1px dashed #1E1E1E", borderRadius: "6px", textAlign: "center" }}>
+          <div style={{ fontSize: "12px", color: "#444", fontFamily: "Arial, sans-serif", fontStyle: "italic" }}>
+            {Object.keys(answers).length === 0
+              ? "Beantworte alle 4 Fragen oben"
+              : `Noch ${questions.filter(q => !answers[q.id]).length} Frage${questions.filter(q => !answers[q.id]).length > 1 ? "n" : ""} offen`}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
